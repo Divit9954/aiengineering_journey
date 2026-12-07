@@ -1,0 +1,72 @@
+import json
+from google import genai
+from google.genai import types
+
+client = genai.Client()
+MODEL = "gemini-3.5-flash-lite"
+history = []
+
+
+def chat_mode():
+    
+    print("Chat mode. Type 'back' to return to the menu.")
+    while True:
+        user_input = input("You: ")
+        if user_input.lower() == "back":
+            break
+
+        history.append({"role": "user", "parts": [{"text": user_input}]})
+
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=history,
+            config=types.GenerateContentConfig(
+                system_instruction="You are a friendly teacher. Use very simple words."
+            ),
+        )
+
+        answer = response.text
+        print("AI:", answer)
+        history.append({"role": "model", "parts": [{"text": answer}]})
+
+
+def extract_mode():
+    print("Extract mode. Type 'back' to return to the menu.")
+    while True:
+        messy_text = input("Enter text: ")
+        if messy_text.lower() == "back":
+            break
+
+        prompt = f"""Extract the name, date and amount from the text below.
+Return JSON with exactly these keys: name, date, amount.
+
+Text: {messy_text}"""
+
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json"
+            ),
+        )
+
+        data = json.loads(response.text)
+        print("Name:", data["name"])
+        print("Date:", data["date"])
+        print("Amount:", data["amount"])
+
+
+while True:
+    print("\n1. Chat")
+    print("2. Extract")
+    print("3. Quit")
+    choice = input("Choose: ")
+
+    if choice == "1":
+        chat_mode()
+    elif choice == "2":
+        extract_mode()
+    elif choice == "3":
+        break
+    else:
+        print("Please type 1, 2 or 3.")
